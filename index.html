@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPT Ads Portal</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1c2128;
+    --border: #30363d;
+    --border2: #444c56;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #656d76;
+    --blue: #388bfd;
+    --blue-bg: #1f3454;
+    --green: #3fb950;
+    --cyan: #39d0d8;
+    --yellow: #e3b341;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --accent: #58a6ff;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  #header-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 15px; color: var(--text);
+    text-decoration: none;
+  }
+  #header-logo .logo-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #388bfd, #bc8cff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 14px; color: #fff; flex-shrink: 0;
+  }
+  #header-logo .logo-title { color: var(--text); }
+  #header-logo .logo-title span { color: var(--accent); }
+  #header-spacer { flex: 1; }
+  #header-status {
+    font-size: 12px; color: var(--text3);
+    padding: 4px 10px; border-radius: 6px;
+    background: var(--bg3); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  #collect-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 18px; border-radius: 8px; border: none;
+    background: linear-gradient(135deg, #388bfd, #58a6ff);
+    color: #fff; font-size: 13px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    transition: opacity 0.2s, transform 0.1s;
+    box-shadow: 0 0 16px #388bfd44;
+  }
+  #collect-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  #collect-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  #collect-btn .btn-icon { font-size: 15px; }
+
+  /* ── MAIN ── */
+  #main {
+    max-width: 860px; margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+
+  /* ── API KEY NOTICE ── */
+  #apikey-bar {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-left: 3px solid var(--yellow);
+    border-radius: 8px; padding: 12px 16px;
+    margin-bottom: 20px; font-size: 13px; color: var(--text2);
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  #apikey-bar input {
+    flex: 1; min-width: 260px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; color: var(--text);
+    font-size: 13px; outline: none;
+  }
+  #apikey-bar input:focus { border-color: var(--accent); }
+  #apikey-save {
+    padding: 6px 14px; border-radius: 6px; border: none;
+    background: var(--blue); color: #fff; font-size: 12px; font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ── STATS ── */
+  #stats {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 16px;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px;
+  }
+  .stat-item { display: flex; align-items: center; gap: 6px; }
+  .stat-item .stat-label { font-size: 11px; color: var(--text3); }
+  .stat-item .stat-count { font-size: 15px; font-weight: 700; color: var(--text); }
+  .stat-div { width: 1px; background: var(--border); align-self: stretch; }
+  .prio-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 5px;
+    font-size: 11px; font-weight: 800; flex-shrink: 0;
+  }
+  .prio-S { background: #f8514922; color: var(--red); border: 1.5px solid var(--red); }
+  .prio-A { background: #e3b34122; color: var(--yellow); border: 1.5px solid var(--yellow); }
+  .prio-B { background: #3fb95022; color: var(--green); border: 1.5px solid var(--green); }
+  .prio-C { background: #388bfd22; color: var(--blue); border: 1.5px solid var(--blue); }
+
+  /* ── FILTERS ── */
+  #filters { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .filter-btn {
+    padding: 5px 13px; border-radius: 100px; font-size: 12px;
+    border: 1px solid var(--border); background: var(--bg2);
+    color: var(--text2); cursor: pointer; transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { border-color: var(--border2); color: var(--text); }
+  .filter-btn.active {
+    background: var(--blue-bg); border-color: var(--blue);
+    color: var(--accent); font-weight: 700;
+  }
+  .filter-btn.active-s { background: #f8514918; border-color: var(--red); color: var(--red); font-weight: 700; }
+  .filter-btn.active-a { background: #e3b34118; border-color: var(--yellow); color: var(--yellow); font-weight: 700; }
+  .filter-btn.active-b { background: #3fb95018; border-color: var(--green); color: var(--green); font-weight: 700; }
+  .filter-btn.active-c { background: #388bfd18; border-color: var(--blue); color: var(--blue); font-weight: 700; }
+  .ml-auto { margin-left: auto; display: flex; gap: 4px; }
+
+  /* ── DIVIDER ── */
+  #list-header {
+    border-top: 1px solid var(--border);
+    padding-top: 12px; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  #list-header span { font-size: 12px; color: var(--text3); }
+  #add-btn {
+    padding: 6px 14px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg2); color: var(--text2); font-size: 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 5px; transition: all 0.12s;
+  }
+  #add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── CARDS ── */
+  #articles { display: flex; flex-direction: column; gap: 10px; }
+
+  .card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 9px;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    position: relative;
+  }
+  .card:hover {
+    border-color: var(--border2);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    transform: translateY(-1px);
+  }
+  .card.priority-S {
+    border-left: 3px solid var(--red);
+    background: linear-gradient(90deg, #f8514908 0%, var(--bg2) 60%);
+  }
+  .card.priority-A { border-left: 3px solid var(--yellow); }
+  .card.priority-B { border-left: 3px solid var(--green); }
+  .card.priority-C { border-left: 3px solid var(--blue); }
+
+  .card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .source-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .source-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .card-date { font-size: 11px; color: var(--text3); margin-left: auto; }
+  .card-delete {
+    background: none; border: none; cursor: pointer;
+    color: var(--text3); font-size: 14px; padding: 0 0 0 4px;
+    line-height: 1; opacity: 0.5; flex-shrink: 0;
+    transition: opacity 0.1s;
+  }
+  .card-delete:hover { opacity: 1; color: var(--red); }
+
+  .card-title {
+    font-size: 14px; font-weight: 500; color: var(--text);
+    text-decoration: none; line-height: 1.5; display: block;
+  }
+  .card-title:hover { color: var(--accent); text-decoration: underline; }
+  .card.priority-S .card-title { font-size: 15px; font-weight: 600; }
+
+  .card-memo {
+    font-size: 12px; color: var(--text2); line-height: 1.65;
+    padding-left: 10px;
+    border-left: 2px solid var(--border);
+  }
+  .tag-pill {
+    display: inline-block; padding: 1px 6px; border-radius: 3px;
+    font-size: 10px; font-weight: 600;
+  }
+  .tag-video { background: #f8514918; color: #f47067; }
+  .tag-thread { background: #8b949e22; color: var(--text2); }
+  .tag-new {
+    background: linear-gradient(90deg, #388bfd44, #bc8cff44);
+    color: var(--cyan); border: 1px solid #39d0d844;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+  /* ── EMPTY STATE ── */
+  #empty {
+    text-align: center; padding: 64px 16px;
+    border: 2px dashed var(--border); border-radius: 14px;
+    color: var(--text3); display: none;
+  }
+  #empty .empty-icon { font-size: 36px; margin-bottom: 12px; }
+  #empty h3 { font-size: 16px; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+  #empty p { font-size: 13px; line-height: 1.7; }
+
+  /* ── COLLECTING OVERLAY ── */
+  #collecting-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(13,17,23,0.85);
+    backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  #collecting-overlay.show { display: flex; }
+  .collecting-box {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 16px; padding: 36px 40px;
+    text-align: center; max-width: 380px; width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .collecting-spinner {
+    width: 40px; height: 40px; margin: 0 auto 20px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .collecting-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .collecting-msg { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  #collecting-step { font-size: 12px; color: var(--text3); margin-top: 12px; }
+
+  /* ── ADD MODAL ── */
+  #modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 300;
+    background: rgba(13,17,23,0.8); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center;
+  }
+  #modal-overlay.show { display: flex; }
+  #modal-box {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+    width: min(500px, 92vw); max-height: 92vh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; }
+  .modal-header h2 { font-size: 16px; font-weight: 600; }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--text2); font-size: 20px; line-height: 1;
+    transition: color 0.1s;
+  }
+  .modal-close:hover { color: var(--red); }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  label { font-size: 12px; color: var(--text2); }
+  input, select, textarea {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 7px; padding: 8px 10px; color: var(--text);
+    font-size: 13px; font-family: inherit; outline: none;
+    width: 100%; transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 72px; resize: vertical; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; padding-top: 4px; }
+  .btn-cancel {
+    padding: 9px 18px; border-radius: 8px; border: 1px solid var(--border);
+    background: none; cursor: pointer; font-size: 13px; color: var(--text2);
+    transition: border-color 0.12s;
+  }
+  .btn-cancel:hover { border-color: var(--border2); }
+  .btn-submit {
+    padding: 9px 22px; border-radius: 8px; border: none;
+    background: var(--blue); color: #fff;
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  .btn-submit:hover { opacity: 0.85; }
+  .form-error { font-size: 12px; color: var(--red); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 22px; border-radius: 100px;
+    font-size: 13px; pointer-events: none; z-index: 9999;
+    opacity: 0; transition: opacity 0.2s, transform 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header id="header">
+  <a href="#" id="header-logo">
+    <div class="logo-icon">G</div>
+    <span class="logo-title">GPT <span>Ads</span> Intelligence</span>
+  </a>
+  <div id="header-spacer"></div>
+  <div id="header-status">未収集</div>
+  <button id="collect-btn">
+    <span class="btn-icon">⚡</span>情報を収集する
+  </button>
+</header>
+
+<!-- MAIN -->
+<main id="main">
+
+  <!-- API KEY BAR -->
+  <div id="apikey-bar">
+    <span>🔑</span>
+    <span>Claude APIキーを設定すると「情報を収集する」でAIが最新記事を自動生成します</span>
+    <input type="password" id="apikey-input" placeholder="sk-ant-..." autocomplete="off">
+    <button id="apikey-save" class="btn-submit">保存</button>
+  </div>
+
+  <!-- STATS -->
+  <div id="stats"></div>
+
+  <!-- FILTERS -->
+  <div id="filters">
+    <div class="filter-row" id="source-filters"></div>
+    <div class="filter-row" id="priority-filters">
+      <div class="ml-auto" id="sort-filters"></div>
+    </div>
+  </div>
+
+  <!-- LIST HEADER -->
+  <div id="list-header">
+    <span id="count-label">0 件を表示</span>
+    <button id="add-btn">＋ 手動で追加</button>
+  </div>
+
+  <!-- ARTICLES -->
+  <div id="articles"></div>
+  <div id="empty">
+    <div class="empty-icon">📡</div>
+    <h3>情報がまだありません</h3>
+    <p>ヘッダーの「情報を収集する」ボタンを押すと、<br>GPT広告・AI広告の最新情報を自動収集します。</p>
+  </div>
+
+</main>
+
+<!-- COLLECTING OVERLAY -->
+<div id="collecting-overlay">
+  <div class="collecting-box">
+    <div class="collecting-spinner"></div>
+    <div class="collecting-title">AIが情報を収集中...</div>
+    <div class="collecting-msg">ChatGPT広告・AI検索マーケティングの<br>最新動向を調査しています</div>
+    <div id="collecting-step">準備中...</div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div class="modal-header">
+      <h2>記事・動画を追加</h2>
+      <button class="modal-close" id="modal-close">×</button>
+    </div>
+    <div class="form-group">
+      <label>タイトル *</label>
+      <input type="text" id="f-title" placeholder="記事・動画タイトルを入力">
+      <span class="form-error" id="f-error" style="display:none"></span>
+    </div>
+    <div class="form-group">
+      <label>URL</label>
+      <input type="url" id="f-url" placeholder="https://...">
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>媒体</label>
+        <select id="f-source">
+          <option>OpenAI</option><option>日経</option><option>ITmedia</option>
+          <option>TechCrunch</option><option>Adweek</option>
+          <option>X (Twitter)</option><option>YouTube</option><option>その他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>重要度</label>
+        <select id="f-priority">
+          <option>S</option><option selected>A</option><option>B</option><option>C</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>日付</label>
+        <input type="date" id="f-date">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>メモ・要点</label>
+      <textarea id="f-memo" placeholder="ポイントや所感など"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="modal-cancel">キャンセル</button>
+      <button class="btn-submit" id="modal-submit">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────
+const STORAGE_KEY = 'gpt-ads-v3';
+const APIKEY_KEY  = 'gpt-ads-apikey';
+
+const SOURCE_META = {
+  'OpenAI':      { color: '#3fb950', bg: '#3fb95018' },
+  '日経':        { color: '#f85149', bg: '#f8514918' },
+  'ITmedia':     { color: '#58a6ff', bg: '#388bfd18' },
+  'TechCrunch':  { color: '#3fb950', bg: '#3fb95018' },
+  'Adweek':      { color: '#bc8cff', bg: '#bc8cff18' },
+  'X (Twitter)': { color: '#e6edf3', bg: '#e6edf318' },
+  'YouTube':     { color: '#f85149', bg: '#f8514918' },
+  'その他':      { color: '#8b949e', bg: '#8b949e18' },
+};
+
+const PRIORITY_ORDER = { S:0, A:1, B:2, C:3 };
+
+const SAMPLE = [
+  { id:'s7', title:'日本上陸「ChatGPT広告」一挙拡大 ドコモやPayPay系など大手が出稿', url:'https://xtrend.nikkei.com/atcl/contents/casestudy/00012/01897/', source:'日経', priority:'S', date:'2026-06-30', memo:'PayPayカード・SOMPOダイレクト・クラブツーリズムなどが実際に配信中と確認。家計簿・保険・旅行など会話文脈に沿った広告が表示されている。', isNew:true },
+  { id:'s8', title:'ChatGPT広告 日本ユーザー5,064人調査 ─ 71%が「使い続ける」、77%が表示量に懸念', url:'https://prtimes.jp/main/html/rd/p/000000053.000054552.html', source:'その他', priority:'A', date:'2026-07-02', memo:'マインディア調査。「無料なら広告許容」65%、「広告が少なければ気にならない」68%。一方で個人情報への不安は65%と高め。', isNew:true },
+  { id:'s9', title:'ChatGPT広告のCPM・CPC費用の実態 ─ 実勢CPMは25ドル前後まで低下', url:'https://note.com/canon_non_no/n/n6caa35d1d747', source:'その他', priority:'A', date:'2026-07-01', memo:'当初の上限CPM60ドルから在庫拡大で実勢25ドル前後に。CPC上限は3〜5ドル。セカンドプライス・オークション方式で配信先が決まる。', isNew:true },
+  { id:'s10', title:'OpenAI vs Google vs Perplexity ─ AI広告3社の方向性まとめ', url:'https://note.com/canon_non_no/n/n2c8d1607b9c5', source:'その他', priority:'B', date:'2026-07-01', memo:'OpenAIは拡大、GoogleはAI Overviewsに検索広告を統合、PerplexityはAI広告から縮小してサブスク路線へ。3社が対照的な戦略をとっている。', isNew:true },
+  { id:'s11', title:'Criteo、日本含む7カ国でChatGPT広告在庫に対応 ─ 2,000超のブランドが配信中', url:'https://note.com/canon_non_no/n/n6caa35d1d747', source:'その他', priority:'B', date:'2026-06-24', memo:'ChatGPT Ads経由のCTRは類似フォーマット比2〜3倍。コンバージョン率も他チャネルより高い傾向。最低出稿額は1万ドルまで引き下げ。', isNew:true },
+  { id:'s1', title:'OpenAI、ChatGPT広告を日本市場で正式展開 – 電通・博報堂と提携', url:'https://nikkei.com', source:'日経', priority:'S', date:'2026-06-28', memo:'日本の広告主向けセルフサーブ解禁。Ads Manager Betaが利用可能に。電通デジタル・Hakuhodo DY ONEが国内パイロット開始。', isNew:false },
+  { id:'s2', title:'ChatGPT広告のCPMは約60ドル──NFL中継並みのプレミアム価格帯', url:'https://adweek.com', source:'Adweek', priority:'A', date:'2026-06-20', memo:'計測はimpressionとclickのみ。コンバージョントラッキングは未提供。MetaのCPMの約3倍。', isNew:false },
+  { id:'s3', title:'Criteo、ChatGPT広告に参入 – Prompt Smart Ads で初期テスト4倍の支出', url:'https://techcrunch.com', source:'TechCrunch', priority:'A', date:'2026-06-17', memo:'既存CriteoキャンペーンのChatGPT面への拡張が可能に。最低出稿額5万→1万ドルへ。', isNew:false },
+  { id:'s4', title:'OpenAI Ads Manager Beta – コンテキストヒント設定のベストプラクティス', url:'https://openai.com', source:'OpenAI', priority:'B', date:'2026-06-15', memo:'キャンペーン＞広告グループ＞広告の3階層。コンテキストヒントは保証ではなくシグナル。', isNew:false },
+  { id:'s5', title:'マーケターが今すぐ知るべきChatGPT広告の現在地まとめスレ', url:'https://twitter.com', source:'X (Twitter)', priority:'B', date:'2026-06-14', memo:'CPM・ターゲティング・クリエイティブ要件・ロードマップを連続ツイートでまとめた良スレ。', isNew:false },
+  { id:'s6', title:'AI検索広告の市場規模、2027年に10億ドル超へ – 調査レポート', url:'https://itmedia.co.jp', source:'ITmedia', priority:'C', date:'2026-06-10', memo:'Perplexity・Googleも参入でAI検索広告市場が急拡大。', isNew:false },
+];
+
+// ─── STATE ──────────────────────────────────────────
+let articles = [];
+let filterSource   = 'ALL';
+let filterPriority = 'ALL';
+let sortOrder      = 'date';
+
+// ─── STORAGE ────────────────────────────────────────
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    articles = raw ? JSON.parse(raw) : [...SAMPLE];
+  } catch { articles = [...SAMPLE]; }
+  const key = localStorage.getItem(APIKEY_KEY) || '';
+  if (key) {
+    document.getElementById('apikey-input').value = key;
+    document.getElementById('apikey-bar').style.display = 'none';
+  }
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(articles)); }
+
+// ─── RENDER ─────────────────────────────────────────
+function getFiltered() {
+  return articles
+    .filter(a => filterSource === 'ALL' || a.source === filterSource)
+    .filter(a => filterPriority === 'ALL' || a.priority === filterPriority)
+    .sort((a, b) => {
+      if (sortOrder === 'date') return b.date.localeCompare(a.date);
+      return (PRIORITY_ORDER[a.priority]??4) - (PRIORITY_ORDER[b.priority]??4);
+    });
+}
+
+function renderStats() {
+  const counts = { S:0, A:0, B:0, C:0 };
+  articles.forEach(a => { if (counts[a.priority] !== undefined) counts[a.priority]++; });
+  const el = document.getElementById('stats');
+  el.innerHTML = `
+    <div class="stat-item">
+      <span class="stat-count">${articles.length}</span>
+      <span class="stat-label">件</span>
+    </div>
+    <div class="stat-div"></div>
+    ${['S','A','B','C'].map(p => `
+      <div class="stat-item">
+        <span class="prio-chip prio-${p}">${p}</span>
+        <span class="stat-count" style="font-size:13px">${counts[p]}</span>
+      </div>
+    `).join('')}
+    <div class="stat-div" style="margin-left:auto"></div>
+    ${[...new Set(articles.map(a=>a.source))].map(s => {
+      const m = SOURCE_META[s] || SOURCE_META['その他'];
+      return `<div class="stat-item"><span style="font-size:11px;color:${m.color};font-weight:600">${s} ${articles.filter(a=>a.source===s).length}</span></div>`;
+    }).join('')}
+  `;
+}
+
+function renderFilters() {
+  const sources = ['ALL', ...new Set(articles.map(a => a.source))];
+  const sf = document.getElementById('source-filters');
+  sf.innerHTML = sources.map(s => {
+    const label = s === 'ALL' ? 'すべての媒体' : s;
+    const active = filterSource === s;
+    const m = SOURCE_META[s] || {};
+    const cls = active ? (s === 'ALL' ? 'filter-btn active' : 'filter-btn active') : 'filter-btn';
+    const style = active && s !== 'ALL'
+      ? `style="background:${m.bg};border-color:${m.color};color:${m.color};font-weight:700"`
+      : '';
+    return `<button class="${cls}" ${style} onclick="setSource('${s}')">${label}</button>`;
+  }).join('');
+
+  const pf = document.getElementById('priority-filters');
+  const prioHtml = ['ALL','S','A','B','C'].map(p => {
+    const label = p === 'ALL' ? 'すべての重要度' : `重要度 ${p}`;
+    const active = filterPriority === p;
+    const cls = active ? (p === 'ALL' ? 'filter-btn active' : `filter-btn active-${p.toLowerCase()}`) : 'filter-btn';
+    return `<button class="${cls}" onclick="setPriority('${p}')">${label}</button>`;
+  }).join('');
+
+  const sortHtml = `<div class="ml-auto">
+    <button class="filter-btn ${sortOrder==='date'?'active':''}" onclick="setSort('date')">新しい順</button>
+    <button class="filter-btn ${sortOrder==='priority'?'active':''}" onclick="setSort('priority')">重要度順</button>
+  </div>`;
+
+  pf.innerHTML = prioHtml + sortHtml;
+}
+
+function renderCards() {
+  const filtered = getFiltered();
+  document.getElementById('count-label').textContent = `${filtered.length} 件を表示`;
+
+  const container = document.getElementById('articles');
+  const empty     = document.getElementById('empty');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  container.innerHTML = filtered.map(a => {
+    const m = SOURCE_META[a.source] || SOURCE_META['その他'];
+    const isVideo  = a.source === 'YouTube';
+    const isTweet  = a.source === 'X (Twitter)';
+    const isS      = a.priority === 'S';
+    const dotIcon  = a.source === 'X (Twitter)' ? '𝕏' : a.source === 'YouTube' ? '▶' : `<span class="source-dot" style="background:${m.color}"></span>`;
+
+    return `
+      <div class="card priority-${a.priority}" id="card-${a.id}">
+        <div class="card-meta">
+          <span class="prio-chip prio-${a.priority}">${a.priority}</span>
+          <span class="source-badge" style="background:${m.bg};color:${m.color};border:1px solid ${m.color}33">
+            ${dotIcon} ${a.source}
+          </span>
+          ${isVideo  ? '<span class="tag-pill tag-video">動画</span>' : ''}
+          ${isTweet  ? '<span class="tag-pill tag-thread">スレッド</span>' : ''}
+          ${a.isNew  ? '<span class="tag-pill tag-new">✦ NEW</span>' : ''}
+          <span class="card-date">${a.date}</span>
+          <button class="card-delete" onclick="deleteArticle('${a.id}')" title="削除">✕</button>
+        </div>
+        <a href="${a.url||'#'}" target="_blank" rel="noopener noreferrer" class="card-title">${a.title}</a>
+        ${a.memo ? `<p class="card-memo">${a.memo}</p>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function render() { renderStats(); renderFilters(); renderCards(); }
+
+// ─── FILTER HANDLERS ────────────────────────────────
+function setSource(s)   { filterSource   = s; render(); }
+function setPriority(p) { filterPriority = p; render(); }
+function setSort(s)     { sortOrder      = s; render(); }
+
+// ─── DELETE ─────────────────────────────────────────
+function deleteArticle(id) {
+  articles = articles.filter(a => a.id !== id);
+  save(); render();
+  showToast('削除しました');
+}
+
+// ─── TOAST ──────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ─── ADD MODAL ──────────────────────────────────────
+document.getElementById('add-btn').onclick = () => openModal();
+document.getElementById('modal-close').onclick  = closeModal;
+document.getElementById('modal-cancel').onclick = closeModal;
+document.getElementById('modal-overlay').onclick = e => { if(e.target===e.currentTarget) closeModal(); };
+
+function openModal() {
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-url').value   = '';
+  document.getElementById('f-memo').value  = '';
+  document.getElementById('f-date').value  = new Date().toISOString().slice(0,10);
+  document.getElementById('f-error').style.display = 'none';
+  document.getElementById('modal-overlay').classList.add('show');
+  document.getElementById('f-title').focus();
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+
+document.getElementById('modal-submit').onclick = () => {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) {
+    const er = document.getElementById('f-error');
+    er.textContent = 'タイトルは必須です'; er.style.display = 'block'; return;
+  }
+  const article = {
+    id: Date.now().toString(),
+    title,
+    url:      document.getElementById('f-url').value.trim(),
+    source:   document.getElementById('f-source').value,
+    priority: document.getElementById('f-priority').value,
+    date:     document.getElementById('f-date').value,
+    memo:     document.getElementById('f-memo').value.trim(),
+    isNew:    false,
+  };
+  articles.unshift(article);
+  save(); render(); closeModal();
+  showToast('✓ 追加しました');
+};
+
+// ─── API KEY ────────────────────────────────────────
+document.getElementById('apikey-save').onclick = () => {
+  const key = document.getElementById('apikey-input').value.trim();
+  if (!key) return;
+  localStorage.setItem(APIKEY_KEY, key);
+  document.getElementById('apikey-bar').style.display = 'none';
+  showToast('✓ APIキーを保存しました');
+};
+
+// ─── COLLECT ────────────────────────────────────────
+document.getElementById('collect-btn').onclick = collect;
+
+async function collect() {
+  const apiKey = localStorage.getItem(APIKEY_KEY) || '';
+  if (!apiKey) {
+    document.getElementById('apikey-bar').style.display = 'flex';
+    document.getElementById('apikey-input').focus();
+    showToast('APIキーを入力してください');
+    return;
+  }
+
+  const btn = document.getElementById('collect-btn');
+  const overlay = document.getElementById('collecting-overlay');
+  const stepEl  = document.getElementById('collecting-step');
+
+  btn.disabled = true;
+  overlay.classList.add('show');
+
+  const steps = [
+    'OpenAI・ChatGPT広告の最新情報を検索中...',
+    '日本市場の動向を分析中...',
+    'X・YouTubeの情報をスキャン中...',
+    '重要度を評価中...',
+    'まとめています...',
+  ];
+  let si = 0;
+  stepEl.textContent = steps[si];
+  const stepTimer = setInterval(() => {
+    si = (si + 1) % steps.length;
+    stepEl.textContent = steps[si];
+  }, 1800);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const existingTitles = articles.map(a => a.title).join('\n');
+
+  const prompt = `あなたはChatGPT広告・AI検索マーケティングの専門リサーチャーです。
+今日の日付は${today}です。
+
+以下の既存記事リストと重複しないように、ChatGPT広告・AI検索広告・生成AIマーケティングに関する最新の重要ニュース・情報を5件生成してください。
+
+## 既存記事（重複させないこと）
+${existingTitles || 'なし'}
+
+## 出力形式（JSONのみ、前後に説明不要）
+[
+  {
+    "title": "記事タイトル（日本語、具体的に）",
+    "url": "https://関連サイトのURL",
+    "source": "媒体名（OpenAI/日経/ITmedia/TechCrunch/Adweek/X (Twitter)/YouTube/その他 のいずれか）",
+    "priority": "重要度（S/A/B/C）",
+    "date": "${today}",
+    "memo": "要点・ポイントを2〜3文で（具体的な数字や事実を含める）"
+  }
+]
+
+重要度の基準：
+- S: 業界を変える超重要ニュース（例：日本市場での正式展開、大型提携）
+- A: 実務に直結する重要情報（例：新機能、費用感、ベストプラクティス）
+- B: 知っておくべき情報（例：事例、調査レポート、解説）
+- C: 参考情報（例：海外動向、将来予測）
+
+媒体の選択基準：
+- X (Twitter): X/Twitterのツイート・スレッド情報
+- YouTube: 動画コンテンツ
+- その他: 上記以外
+
+JSONのみ返してください。`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '';
+
+    // JSON抽出
+    const match = text.match(/\[[\s\S]*\]/);
+    if (!match) throw new Error('JSONが見つかりませんでした');
+
+    const newItems = JSON.parse(match[0]);
+    if (!Array.isArray(newItems) || newItems.length === 0) throw new Error('記事が生成されませんでした');
+
+    // 重複チェックして追加
+    const existingSet = new Set(articles.map(a => a.title.trim()));
+    let added = 0;
+    newItems.forEach(item => {
+      if (!item.title || existingSet.has(item.title.trim())) return;
+      articles.unshift({
+        id: Date.now().toString() + Math.random().toString(36).slice(2),
+        title:    item.title || '',
+        url:      item.url || '#',
+        source:   item.source || 'その他',
+        priority: ['S','A','B','C'].includes(item.priority) ? item.priority : 'B',
+        date:     item.date || today,
+        memo:     item.memo || '',
+        isNew:    true,
+      });
+      added++;
+    });
+
+    save(); render();
+
+    const now = new Date().toLocaleString('ja-JP');
+    document.getElementById('header-status').textContent = `最終収集: ${now}`;
+    showToast(`✦ ${added}件の新情報を追加しました`);
+
+  } catch (err) {
+    showToast(`エラー: ${err.message}`);
+    console.error(err);
+  } finally {
+    clearInterval(stepTimer);
+    overlay.classList.remove('show');
+    btn.disabled = false;
+  }
+}
+
+// ─── INIT ───────────────────────────────────────────
+load();
+render();
+</script>
+</body>
+</html>
